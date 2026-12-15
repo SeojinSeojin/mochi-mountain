@@ -25,7 +25,7 @@ A cozy physics drop game. A tiny rabbit baker drops squishy mochi into a wooden 
   - The day ends if a mochi rests above the line for 2 s. The line blinks red as a warning.
   - A mochi only counts after it has been out of the rabbit's paws for 1 s and is nearly still, so a falling mochi never counts.
   - Dropping back below the line drains the warning.
-- **End:** the day also ends when all 110 mochi are served and the pile has settled. Best score is saved locally.
+- **End:** the day also ends when all 70 mochi are served and the pile has settled. Best score is saved locally.
 
 ## Controls
 - **Mouse:** move to aim, click to drop.

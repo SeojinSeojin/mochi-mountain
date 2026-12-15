@@ -7,7 +7,7 @@ import Matter from 'matter-js';
 import { Rng } from '../engine/rng';
 
 export const TRAY = { left: 0, right: 340, floor: 560, wallTop: 110 } as const;
-export const FILL_LINE = 170; // a settled mochi whose top is above this (smaller y) is overflowing
+export const FILL_LINE = 205; // a settled mochi whose top is above this (smaller y) is overflowing
 export const SPAWN_Y = 80;
 export const FLAVORS = 4;
 export const STEP = 1000 / 60; // ms per fixed physics step
@@ -25,7 +25,7 @@ export interface SimConfig {
 }
 
 export const DEFAULT_CONFIG: SimConfig = {
-  supply: 110,
+  supply: 70,
   minR: 30,
   maxR: 40,
   contactSlack: 2.5,
@@ -74,6 +74,7 @@ export class Sim {
   dangerLevel = 0; // 0..1 max over-line progress (for the warning visuals)
   private nextId = 1;
   private quiet = 0; // seconds with nothing moving (used for the 'done' end)
+  private sinceLast = 0; // seconds since the last drop
 
   constructor(seed: number, cfg: Partial<SimConfig> = {}) {
     this.seed = seed;
@@ -118,6 +119,7 @@ export class Sim {
     this.wave = 0;
     this.cooldown = this.cfg.dropCooldown;
     this.quiet = 0;
+    this.sinceLast = 0;
     return [{ kind: 'drop', id: m.id, flavor: p.flavor, x: cx }];
   }
 
@@ -157,6 +159,7 @@ export class Sim {
     const before = new Map(this.mochi.map((m) => [m.id, m.body.velocity.y]));
     Matter.Engine.update(this.engine, STEP);
     this.time += dt;
+    this.sinceLast += dt;
     this.cooldown = Math.max(0, this.cooldown - dt);
     const events: SimEvent[] = [];
     let moving = false;
@@ -166,7 +169,7 @@ export class Sim {
       const dv = vy0 - m.body.velocity.y;
       if (dv > 1.2) { const s = Math.min(1, dv / 8); m.impact = Math.max(m.impact, s); if (s > 0.3) events.push({ kind: 'land', id: m.id, strength: s }); }
       m.impact = Math.max(0, m.impact - dt * 3);
-      if (m.body.speed > 0.25) moving = true;
+      if (m.body.speed > 0.6) moving = true;
       // keep anything from escaping sideways (bounded world)
       if (m.body.position.y > TRAY.floor + 100) Matter.Body.setPosition(m.body, { x: (TRAY.left + TRAY.right) / 2, y: SPAWN_Y });
     }
@@ -202,7 +205,7 @@ export class Sim {
     let danger = 0;
     for (const m of this.mochi) {
       const top = m.body.position.y - m.r;
-      const counts = m.age >= this.cfg.settleAge && m.body.speed < 1.5;
+      const counts = m.age >= this.cfg.settleAge;
       if (counts && top < FILL_LINE) m.over += dt; else m.over = Math.max(0, m.over - dt * 2);
       danger = Math.max(danger, m.over / this.cfg.graceTime);
     }
@@ -210,7 +213,7 @@ export class Sim {
     if (danger >= 1) { this.over = true; this.endReason = 'overflow'; events.push({ kind: 'end', reason: 'overflow' }); return events; }
 
     this.quiet = moving || inGroup.size ? 0 : this.quiet + dt;
-    if (this.used >= this.cfg.supply && this.quiet > 0.6 && this.cooldown <= 0) {
+    if (this.used >= this.cfg.supply && this.cooldown <= 0 && (this.quiet > 0.6 || this.sinceLast > 4)) {
       this.over = true; this.endReason = 'done'; events.push({ kind: 'end', reason: 'done' });
     }
     return events;

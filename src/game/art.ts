@@ -24,7 +24,7 @@ export function flavorSvg(f: number, size = 28): string {
 }
 
 const faceCache = new Map<number, THREE.CanvasTexture>();
-/** Face + flavour symbol, drawn on a transparent canvas shown on the front of the mochi. */
+/** Kawaii face + a small flavour mark near the top, drawn on a transparent canvas. */
 export function faceTexture(f: number): THREE.CanvasTexture {
   let t = faceCache.get(f);
   if (t) return t;
@@ -32,53 +32,52 @@ export function faceTexture(f: number): THREE.CanvasTexture {
   const cv = document.createElement('canvas');
   cv.width = cv.height = 256;
   const g = cv.getContext('2d')!;
-  // symbol on the forehead
+  // flavour mark: a small white symbol on a deeper-coloured dot at the top
+  g.fillStyle = p.deep;
+  g.beginPath(); g.arc(128, 52, 30, 0, Math.PI * 2); g.fill();
   g.save();
-  g.translate(128, 78); g.scale(0.9, 0.9); g.translate(-50, -50);
+  g.translate(128, 52); g.scale(0.46, 0.46); g.translate(-50, -50);
   g.fillStyle = '#fffaf3'; g.strokeStyle = '#fffaf3';
   if (p.symbol === 'flower') {
     for (const [x, y] of [[50, 30], [70, 45], [62, 70], [38, 70], [30, 45]]) { g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fill(); }
-    g.fillStyle = p.deep; g.beginPath(); g.arc(50, 52, 10, 0, Math.PI * 2); g.fill();
   } else if (p.symbol === 'leaf') {
     g.fill(new Path2D('M20 80C20 40 45 18 84 16c-2 40-24 64-64 64z'));
-    g.strokeStyle = p.deep; g.lineWidth = 5; g.stroke(new Path2D('M24 76L64 36'));
   } else g.fill(new Path2D(PATHS[p.symbol]));
   g.restore();
-  // eyes
-  g.fillStyle = '#4a3328';
-  for (const x of [98, 158]) { g.beginPath(); g.ellipse(x, 150, 9, 11, 0, 0, Math.PI * 2); g.fill(); }
-  g.fillStyle = '#ffffff';
-  for (const x of [101, 161]) { g.beginPath(); g.arc(x, 146, 3.5, 0, Math.PI * 2); g.fill(); }
-  // mouth
-  g.strokeStyle = '#4a3328'; g.lineWidth = 5; g.lineCap = 'round';
-  g.beginPath(); g.arc(120, 166, 8, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
-  g.beginPath(); g.arc(136, 166, 8, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+  // eyes: simple dark dots, wide apart and low
+  g.fillStyle = '#5a3e36';
+  for (const x of [88, 168]) { g.beginPath(); g.ellipse(x, 148, 10, 12, 0, 0, Math.PI * 2); g.fill(); }
+  // tiny smile
+  g.strokeStyle = '#5a3e36'; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath(); g.arc(128, 160, 12, 0.2 * Math.PI, 0.8 * Math.PI); g.stroke();
   // blush
-  g.fillStyle = 'rgba(240,110,130,0.45)';
-  for (const x of [76, 180]) { g.beginPath(); g.ellipse(x, 172, 16, 9, 0, 0, Math.PI * 2); g.fill(); }
+  g.fillStyle = 'rgba(244,120,140,0.42)';
+  for (const x of [66, 190]) { g.beginPath(); g.ellipse(x, 172, 20, 11, 0, 0, Math.PI * 2); g.fill(); }
   t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
   faceCache.set(f, t);
   return t;
 }
 
-const bodyGeo = new THREE.SphereGeometry(1, 32, 20);
-const faceGeo = new THREE.CircleGeometry(0.92, 32);
-const bodyMats = FLAVOR_INFO.map((p) => new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.75, emissive: new THREE.Color(p.color), emissiveIntensity: 0.12 }));
-const dustMat = new THREE.MeshStandardMaterial({ color: '#fffaf2', roughness: 1, transparent: true, opacity: 0.35 });
+const bodyGeo = new THREE.SphereGeometry(1, 40, 28);
+const faceGeo = new THREE.CircleGeometry(0.95, 40);
+const bodyMats = FLAVOR_INFO.map((p) => new THREE.MeshStandardMaterial({ color: p.color, roughness: 0.95, metalness: 0, emissive: new THREE.Color(p.color), emissiveIntensity: 0.32 }));
+const faceMat = new Map<number, THREE.MeshBasicMaterial>();
 
 /** A mochi of radius 1 (scale it to the collider radius). `inner` takes the squash. */
 export function buildMochi(f: number): THREE.Group {
   const g = new THREE.Group();
   const inner = new THREE.Group();
   const body = new THREE.Mesh(bodyGeo, bodyMats[f]);
-  body.scale.set(1, 0.97, 0.62);
+  // daifuku: a soft dome, a little wider than tall, sitting low
+  body.scale.set(1.02, 0.94, 0.6);
   body.castShadow = true;
-  const dust = new THREE.Mesh(bodyGeo, dustMat);
-  dust.scale.set(0.7, 0.35, 0.45); dust.position.set(-0.15, 0.55, 0.12);
-  const face = new THREE.Mesh(faceGeo, new THREE.MeshBasicMaterial({ map: faceTexture(f), transparent: true, depthWrite: false }));
-  face.position.z = 0.63;
-  inner.add(body, dust, face);
+  let fm = faceMat.get(f);
+  if (!fm) { fm = new THREE.MeshBasicMaterial({ map: faceTexture(f), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); faceMat.set(f, fm); }
+  const face = new THREE.Mesh(faceGeo, fm);
+  face.position.z = 0.61;
+  inner.add(body, face);
   g.add(inner);
   g.userData.inner = inner;
   return g;
