@@ -1,5 +1,14 @@
 # Mochi Mountain
 
+<!-- play -->
+**▶ Play in your browser: [https://seojinseojin.github.io/mochi-mountain/](https://seojinseojin.github.io/mochi-mountain/)** (desktop or phone)
+
+<p>
+  <img src="docs/screenshots/desktop-04-scoring.png" alt="Desktop gameplay" width="620">
+  <img src="docs/screenshots/mobile-03-pile.png" alt="Phone gameplay" width="200">
+</p>
+
+
 A cozy physics drop game. A tiny rabbit baker drops squishy mochi into a wooden tray. Three or more mochi of the same flavour touching each other pop away. Keep the pile under the fill line.
 
 **Rule in one sentence:** aim and drop mochi so that same-flavour mochi touch in batches of three or more, and never let the pile rest above the pink fill line.
@@ -35,7 +44,7 @@ BALANCE=1 npx vitest run tests/balance.test.ts --silent=false
 `?seed=N` fixes the mochi order.
 
 ## Deploy
-`dist/` is a relative-path static site. `.github/workflows/deploy.yml` deploys to GitHub Pages when you run it by hand, after Pages is enabled. It is not deployed.
+`dist/` is a relative-path static site. `.github/workflows/deploy.yml` deploys to GitHub Pages when you run it by hand, after Pages is enabled. Live at https://seojinseojin.github.io/mochi-mountain/.
 
 ## Credits
 - Cute Rabbit model by Grab3D, CC0.
